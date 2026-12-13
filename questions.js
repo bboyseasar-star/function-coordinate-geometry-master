@@ -310,7 +310,7 @@
           `${Mx('y=\\dfrac{a}{x}')} に、点 A の ${Mx('x')} 座標と ${Mx('y')} 座標を代入して、${Mx('a')} についての式をつくろう。`],
         solution: solutionBox(`${Mx('y=\\dfrac{a}{x}')} に ${Mx(`x=${tex(A.x)},\\ y=${tex(A.y)}`)} を代入すると ${Mx(`${tex(A.y)}=\\dfrac{a}{${tex(A.x)}}`)}。よって ${Mx(`a=${par(A.y)}\\times${par(A.x)}=${tex(k)}`)}。`, ans.html),
         point: `反比例 ${Mx('y=\\dfrac{a}{x}')} では、${Mx('xy')} の値（${Mx('x\\times y')}）が比例定数 ${Mx('a')} になる。`,
-        diagram: { view: viewFor([fp(A)], { symmetric: true, minX: 5, minY: 5 }), curves: [curve], points: [{ name: 'A', ...fp(A) }], title: '反比例のグラフと点A', desc: `座標平面に${'反比例のグラフ'}と、グラフ上の点Aをかいた図。` }
+        diagram: { view: viewFor([fp(A)], { symmetric: true, minX: 5, minY: 5 }), curves: [curve], points: [{ name: 'A', ...fp(A), tag: true }], title: '反比例のグラフと点A', desc: `座標平面に${'反比例のグラフ'}と、グラフ上の点Aをかいた図。` }
       };
     }
     if (n === 2) {
@@ -325,7 +325,7 @@
           `式 ${Mx(invTex(k))} の ${Mx('x')} に ${Mx(tex(B.x))} を代入して、${Mx('y')} を求めよう。${s.v2 === 'b' ? '割り切れないときは分数のままでよい（約分はしよう）。' : ''}`],
         solution: solutionBox(`式は ${Mx(invTex(k))}。${Mx(`x=${tex(B.x)}`)} を代入すると ${Mx(`y=${eqChain(`\\dfrac{${tex(k)}}{${tex(B.x)}}`, dfrac(tex(B.y)))}`)}。よって点 B の座標は ${Mx(`\\mathrm{B}${dfrac(pointTex(B))}`)}。`, ans.html),
         point: '点がグラフ上にあるとき、その点の座標は関数の式を満たす。',
-        diagram: { view: viewFor([fp(A), fp(B)], { symmetric: true, minX: 5, minY: 5 }), curves: [curve], points: [{ name: 'A', ...fp(A) }, { name: 'B', ...fp(B) }], title: '反比例のグラフと点A・B', desc: '座標平面に反比例のグラフと、グラフ上の点A・点Bをかいた図。' }
+        diagram: { view: viewFor([fp(A), fp(B)], { symmetric: true, minX: 5, minY: 5 }), curves: [curve], points: [{ name: 'A', ...fp(A) }, { name: 'B', ...fp(B) }], ticks: [{ axis: 'x', v: s.m }], segments: [{ key: 'xb', a: { x: s.m, y: 0 }, b: fp(B), cls: 'dot' }], title: '反比例のグラフと点A・B', desc: '座標平面に反比例のグラフと、グラフ上の点A・点Bをかいた図。' }
       };
     }
     if (n === 3 && s.v3 === 'a') {
@@ -385,7 +385,7 @@
         `傾き＝（${Mx('y')} の増加量）÷（${Mx('x')} の増加量）。求めた傾きと1点の座標を ${Mx('y=ax+b')} に代入して、${Mx('b')} を求めよう。`],
       solution: solutionBox(lineSolution(A, C, 'A', name2, L), ans.html),
       point: '2点を通る直線は「傾き → 切片」の順に求める。式は y= から書く。',
-      diagram: { view: viewFor([fp(A), fp(C)], { symmetric: true, minX: 5, minY: 5 }), curves: [curve], lines: [{ key: 'line', ...lnum(L), cls: 'dash' }], points: [{ name: 'A', ...fp(A) }, { name: name2, ...fp(C) }], title: `反比例のグラフと直線A${name2}`, desc: `座標平面に反比例のグラフと、グラフ上の点A・点${name2}、2点を通る直線（破線）をかいた図。` }
+      diagram: { view: viewFor([fp(A), fp(C)], { symmetric: true, minX: 5, minY: 5 }), curves: [curve], lines: [{ key: 'line', ...lnum(L), cls: 'dash' }], points: [{ name: 'A', ...fp(A), tag: true }, { name: name2, ...fp(C), tag: true }], title: `反比例のグラフと直線A${name2}`, desc: `座標平面に反比例のグラフと、グラフ上の点A・点${name2}、2点を通る直線（破線）をかいた図。` }
     };
   }
   const lnum = L => ({ m: num(L.m), c: num(L.c) });
@@ -403,8 +403,8 @@
     const base = (extra, o) => ({
       view: viewFor([fp(A), fp(B), fp(C)].concat(extra || []), {}),
       curves: [curve],
-      points: [{ name: 'A', ...fp(A) }, { name: 'B', ...fp(B) }].concat((o && o.pts) || []),
-      lines: (o && o.lines) || [], segments: (o && o.segs) || [], polygons: (o && o.polys) || [],
+      points: ((o && o.ab) || [{ name: 'A', ...fp(A), tag: true }, { name: 'B', ...fp(B), tag: true }]).concat((o && o.pts) || []),
+      lines: (o && o.lines) || [], segments: (o && o.segs) || [], polygons: (o && o.polys) || [], ticks: (o && o.ticks) || [],
       title: (o && o.title) || '反比例のグラフと点A・B', desc: (o && o.desc) || '座標平面に反比例のグラフと、グラフ上の点A・点Bをかいた図。'
     });
     const auxC = { name: 'C', ...fp(C), aux: 'aux:C', prefer: 180 };
@@ -420,7 +420,8 @@
           `式 ${Mx('y=\\dfrac{a}{x}')} の ${Mx('y')} に ${Mx(tex(B.y))} を入れて、${Mx('x')} を求めよう。`],
         solution: solutionBox(`${Mx(`a=${tex(A.x)}\\times${tex(A.y)}=${s.k}`)}。式は ${Mx(invTex(k))}。${Mx(`${tex(B.y)}=\\dfrac{${s.k}}{x}`)} より ${Mx(`x=\\dfrac{${s.k}}{${tex(B.y)}}=${s.xB}`)}。`, ans.html),
         point: 'y 座標から x 座標を求めるときも、まず比例定数を求めて式をつくる。',
-        diagram: base()
+        // B は名前だけ（x 座標が答え）。与えた y 座標は y 軸上の数と点線で示す
+        diagram: base(null, { ab: [{ name: 'A', ...fp(A), tag: true }, { name: 'B', ...fp(B) }], ticks: [{ axis: 'y', v: num(B.y) }], segs: [{ key: 'yb', a: { x: 0, y: num(B.y) }, b: fp(B), cls: 'dot' }] })
       };
     }
     if (n === 7 && s.v7 === 'a') {
@@ -443,10 +444,12 @@
         hints: ['平行な2つの直線は、傾きが等しい。', `直線 OA の傾きは ${Mx('\\dfrac{\\text{A の } y \\text{ 座標}}{\\text{A の } x \\text{ 座標}}')}。その傾きで、点 B を通る直線の式を考えよう。`],
         solution: solutionBox(`直線 OA の傾きは ${Mx(eqChain(`\\dfrac{${tex(A.y)}}{${tex(A.x)}}`, dfrac(tex(m))))}。求める直線は ${Mx(`y=${coefTex(m, 'x')}+b`)} で、点 B を通るので ${Mx(`${tex(B.y)}=${dfrac(tex(m))}\\times${tex(B.x)}+b`)}、${Mx(`b=${dfrac(tex(L2.c))}`)}。よって ${Mx(dfrac(lineTex(L2)))}。`, ans.html),
         point: '平行な直線は傾きが等しい。通る点を使って切片を求める。',
-        diagram: base(null, { lines: [{ key: 'oa', ...lnum({ m, c: fr(0) }) }, { key: 'par', ...lnum(L2), cls: 'dash' }], title: '反比例のグラフ、直線OAと平行な直線', desc: '座標平面に反比例のグラフ、点A・点B、直線OA（実線）と、点Bを通り直線OAに平行な直線（破線）をかいた図。' })
+        // 答えの直線（B を通り OA に平行）は問題の図にかかず、解説の段階で出す
+        hintHl: [[], [], ['aux:par']],
+        diagram: base(null, { lines: [{ key: 'oa', ...lnum({ m, c: fr(0) }) }, { key: 'par', ...lnum(L2), cls: 'dash', aux: 'aux:par' }], title: '反比例のグラフと直線OA', desc: '座標平面に反比例のグラフ、点A・点B、直線OA（実線）をかいた図。' })
       };
     }
-    const triDiagram = (title, desc, extraPts) => base(extraPts ? extraPts.map(fp) : null, { lines: [{ key: 'ab', ...lnum(L), cls: 'dash' }], polys: [tri], pts: [auxC], segs: [segOC], title, desc });
+    const triDiagram = (title, desc) => base(null, { lines: [{ key: 'ab', ...lnum(L), cls: 'dash' }], polys: [tri], pts: [auxC], segs: [segOC], title, desc });
     const headL = `${head}直線 AB の式は ${Mx(dfrac(lineTex(L)))} です。`;
     if (n === 8) {
       const ans = ansRational(S);
@@ -474,7 +477,7 @@
         hintHl: [['aux:C'], ['aux:C'], ['aux:C', 'tri']],
         solution: solutionBox(`直線 AB と ${Mx('y')} 軸の交点は ${Mx(`\\mathrm{C}${pointTex(C)}`)}、OC＝${Mx(tex(c))}。△PAB＝${Mx(`\\dfrac{1}{2}\\times\\mathrm{PC}\\times(${s.xB}-${s.xA})`)}、△OAB＝${Mx(`\\dfrac{1}{2}\\times\\mathrm{OC}\\times(${s.xB}-${s.xA})`)} なので、PC＝${Mx(dfrac(tex(rt)))}×OC＝${Mx(dfrac(tex(d)))}。C から上に ${Mx(dfrac(tex(d)))} の点と、下に ${Mx(dfrac(tex(d)))} の点の2つ。`, ans.html),
         point: '面積の条件を満たす点は、1つとは限らない。直線の上側と下側の両方を調べる。',
-        diagram: triDiagram('反比例のグラフと△OAB', '座標平面に反比例のグラフ、点A・点B、直線AB（破線）と、斜線をつけた△OABをかいた図。', [{ x: 0, y: num(pts[1].y) }, { x: 0, y: num(pts[0].y) }])
+        diagram: triDiagram('反比例のグラフと△OAB', '座標平面に反比例のグラフ、点A・点B、直線AB（破線）と、斜線をつけた△OABをかいた図。') // 答えの点 P は図の範囲の計算に入れない
       };
     }
     if (n === 9) {
@@ -488,7 +491,7 @@
         hintHl: [['aux:C'], ['aux:C'], ['aux:C', 'tri']],
         solution: solutionBox(`直線 AB と ${Mx('y')} 軸の交点は ${Mx(`\\mathrm{C}${pointTex(C)}`)}、OC＝${Mx(tex(c))}。PC＝OC となる点のうち O でないものは、C から上に ${Mx(tex(c))} 進んだ点で、${Mx('y')} 座標は ${Mx(`${tex(c)}+${tex(c)}=${tex(Pp.y)}`)}。`, ans.html),
         point: '底辺が共通な三角形は、高さが等しければ面積が等しい。',
-        diagram: triDiagram('反比例のグラフと△OAB', '座標平面に反比例のグラフ、点A・点B、直線AB（破線）と、斜線をつけた△OABをかいた図。', [{ x: 0, y: num(Pp.y) }])
+        diagram: triDiagram('反比例のグラフと△OAB', '座標平面に反比例のグラフ、点A・点B、直線AB（破線）と、斜線をつけた△OABをかいた図。') // 答えの点 P は図の範囲の計算に入れない
       };
     }
     // n === 10：最短距離
@@ -521,6 +524,17 @@
     };
   }
 
+  // 与えた x の値を、x 軸上の数と、グラフ上の点までの点線で示す（y 側には何も書かない）
+  function xGuides(list) {
+    const ticks = [], segs = [];
+    for (const g of list) {
+      if (g.x === 0) continue;
+      ticks.push({ axis: 'x', v: g.x });
+      segs.push({ key: 'gx' + g.x, a: { x: g.x, y: 0 }, b: { x: g.x, y: g.y }, cls: 'dot' });
+    }
+    return { ticks, segs };
+  }
+
   /* ----- レーンB 場面1 ----- */
   function buildB1(n, s) {
     const a = Mo.parsePlain(s.a);
@@ -528,8 +542,8 @@
     const A = P(s.p, f(s.p)), B = P(s.m, f(s.m));
     const curve = { key: 'curve', type: 'quadratic', a: num(a) };
     const qt = quadTex(a);
-    const view = extra => viewFor([fp(A), fp(B)].concat(extra || []), { symX: true, minX: 4, minY: num(a) > 0 ? 6 : undefined });
-    const dg = (pts, o) => ({ view: view(o && o.extra), curves: [curve], points: pts, lines: (o && o.lines) || [], segments: (o && o.segs) || [], title: (o && o.title) || '関数 y=ax² のグラフ', desc: (o && o.desc) || '座標平面に関数 y=ax² のグラフ（放物線）をかいた図。' });
+    const view = extra => viewFor([fp(A), fp(B)].concat(extra || []), { symX: true, minX: 4, minY: num(a) > 0 ? 6 : 2 }); // 下に開く放物線でも、y 軸の上に名前 y と O を置く余白をとる
+    const dg = (pts, o) => ({ view: view(o && o.extra), curves: [curve], points: pts, lines: (o && o.lines) || [], segments: (o && o.segs) || [], ticks: (o && o.ticks) || [], title: (o && o.title) || '関数 y=ax² のグラフ', desc: (o && o.desc) || '座標平面に関数 y=ax² のグラフ（放物線）をかいた図。' });
     if (n === 1) {
       const ans = ansRational(a, null, ['a']);
       const ms = [mt('FCOORD-COEFF', tex(div(A.y, A.x)), `${Mx('y')} は ${Mx('x')} の2乗に比例する。${Mx('y\\div x')} ではなく、${Mx('y\\div x^2')} を計算しよう。`), mt('FCOORD-COEFF', tex(neg(a)), '符号を確かめよう。負の数の2乗は正になるよ。')];
@@ -539,7 +553,7 @@
         hints: [`${Mx('y=ax^2')} に、点 A の座標を代入しよう。`, `${Mx(`${tex(A.y)}=a\\times${par(A.x)}^2`)}。${Mx(`${par(A.x)}^2`)} を先に計算しよう（負の数の2乗は正）。`],
         solution: solutionBox(`${Mx('y=ax^2')} に ${Mx(`x=${tex(A.x)},\\ y=${tex(A.y)}`)} を代入すると ${Mx(`${tex(A.y)}=a\\times${par(A.x)}^2=${s.p * s.p}a`)}。よって ${Mx(`a=${eqChain(`\\dfrac{${tex(A.y)}}{${s.p * s.p}}`, dfrac(tex(a)))}`)}。`, ans.html),
         point: `${Mx('y=ax^2')} の比例定数は、${Mx('y\\div x^2')} で求められる。`,
-        diagram: dg([{ name: 'A', ...fp(A) }], { title: '関数 y=ax² のグラフと点A', desc: '座標平面に関数 y=ax² のグラフ（放物線）と、グラフ上の点Aをかいた図。' })
+        diagram: dg([{ name: 'A', ...fp(A), tag: true }], { title: '関数 y=ax² のグラフと点A', desc: '座標平面に関数 y=ax² のグラフ（放物線）と、グラフ上の点Aをかいた図。' })
       };
     }
     if (n === 2) {
@@ -552,7 +566,7 @@
         hints: [`式は ${Mx(dfrac(qt))}。点 B はグラフ上にあるので、この式を満たします。`, `${Mx('x')} に ${Mx(String(s.m))} を代入しよう。${Mx(`${par(fr(s.m))}^2`)} を先に計算してから、比例定数をかけよう。`],
         solution: solutionBox(`${Mx(`y=${dfrac(tex(a))}\\times${par(fr(s.m))}^2=${dfrac(tex(a))}\\times${s.m * s.m}=${tex(B.y)}`)}。よって ${Mx(`\\mathrm{B}${pointTex(B)}`)}。`, ans.html),
         point: `${Mx('x^2')} を先に計算してから、比例定数をかける。`,
-        diagram: dg([{ name: 'A', ...fp(A) }, { name: 'B', ...fp(B) }], { title: '関数 y=ax² のグラフと点A・B', desc: '座標平面に関数 y=ax² のグラフ（放物線）と、グラフ上の点A・点Bをかいた図。' })
+        diagram: dg([{ name: 'A', ...fp(A) }, { name: 'B', ...fp(B) }], { ...xGuides([fp(B)]), title: '関数 y=ax² のグラフと点A・B', desc: '座標平面に関数 y=ax² のグラフ（放物線）と、グラフ上の点A・点Bをかいた図。' })
       };
     }
     if (n === 3) {
@@ -570,7 +584,7 @@
         hints: [`変化の割合＝（${Mx('y')} の増加量）÷（${Mx('x')} の増加量）。`, `${Mx(`x=${s.m3}`)} のときと ${Mx(`x=${s.n3}`)} のときの ${Mx('y')} の値を、それぞれ求めよう。`],
         solution: solutionBox(`${Mx(`x=${s.m3}`)} のとき ${Mx(`y=${tex(ym)}`)}、${Mx(`x=${s.n3}`)} のとき ${Mx(`y=${tex(yn)}`)}。変化の割合は ${Mx(`\\dfrac{${tex(yn)}-${par(ym)}}{${s.n3}-${par(fr(s.m3))}}=${eqChain(`\\dfrac{${tex(dy)}}{${s.n3 - s.m3}}`, dfrac(tex(rate)))}`)}。（${Mx('y=ax^2')} の変化の割合は、一次関数とちがって一定ではない。）`, ans.html),
         point: `変化の割合＝（${Mx('y')} の増加量）÷（${Mx('x')} の増加量）。${Mx('y=ax^2')} では区間によって変わる。`,
-        diagram: dg([], { title: '関数 y=ax² のグラフ' })
+        diagram: dg([], { extra: [fp(P(s.m3, ym)), fp(P(s.n3, yn))], ...xGuides([fp(P(s.m3, ym)), fp(P(s.n3, yn))]), title: '関数 y=ax² のグラフと x の値', desc: '座標平面に関数 y=ax² のグラフ（放物線）と、x の値が変わる両端を示す点線をかいた図。' })
       };
     }
     if (n === 4) {
@@ -593,7 +607,7 @@
           ? `${Mx('x')} の変域に 0 がふくまれるので、${Mx('x=0')} のとき ${Mx('y=0')} が${Mo.sign(a) > 0 ? '最小値' : '最大値'}。両端は ${Mx(`x=${s.m4}`)} で ${Mx(`y=${tex(ym)}`)}、${Mx(`x=${s.n4}`)} で ${Mx(`y=${tex(yn)}`)}。絶対値の大きい ${Mx(`x=${Math.abs(s.m4) > Math.abs(s.n4) ? s.m4 : s.n4}`)} のほうが${Mo.sign(a) > 0 ? '最大値' : '最小値'}。`
           : `${Mx('x')} の変域に 0 はふくまれないので、両端で最大・最小になる。${Mx(`x=${s.m4}`)} で ${Mx(`y=${tex(ym)}`)}、${Mx(`x=${s.n4}`)} で ${Mx(`y=${tex(yn)}`)}。`, ans.html),
         point: `${Mx('y=ax^2')} の変域は、${Mx('x')} の変域に 0 がふくまれるかどうかを先に確かめる。`,
-        diagram: dg([], { extra: [{ x: s.m4, y: num(ym) }, { x: s.n4, y: num(yn) }], segs: [{ key: 'xm', a: { x: s.m4, y: 0 }, b: { x: s.m4, y: num(ym) }, cls: 'dot' }, { key: 'xn', a: { x: s.n4, y: 0 }, b: { x: s.n4, y: num(yn) }, cls: 'dot' }], title: '関数 y=ax² のグラフと x の変域', desc: '座標平面に関数 y=ax² のグラフ（放物線）と、x の変域の両端を示す点線をかいた図。' })
+        diagram: dg([], { extra: [{ x: s.m4, y: num(ym) }, { x: s.n4, y: num(yn) }], ...xGuides([{ x: s.m4, y: num(ym) }, { x: s.n4, y: num(yn) }]), title: '関数 y=ax² のグラフと x の変域', desc: '座標平面に関数 y=ax² のグラフ（放物線）と、x の変域の両端を示す点線をかいた図。' })
       };
     }
     const L = lineThrough(A, B);
@@ -604,7 +618,7 @@
       hints: ['2点 A、B の座標から、まず傾きを求めよう。', `傾きが求まったら、点 A の座標を ${Mx('y=ax+b')} に代入して ${Mx('b')} を求めよう。`],
       solution: solutionBox(lineSolution(A, B, 'A', 'B', L), ans.html),
       point: '2点を通る直線は「傾き → 切片」の順に求める。式は y= から書く。',
-      diagram: dg([{ name: 'A', ...fp(A) }, { name: 'B', ...fp(B) }], { lines: [{ key: 'ab', ...lnum(L), cls: 'dash' }], title: '関数 y=ax² のグラフと直線AB', desc: '座標平面に関数 y=ax² のグラフ（放物線）、グラフ上の点A・点B、直線AB（破線）をかいた図。' })
+      diagram: dg([{ name: 'A', ...fp(A), tag: true }, { name: 'B', ...fp(B), tag: true }], { lines: [{ key: 'ab', ...lnum(L), cls: 'dash' }], title: '関数 y=ax² のグラフと直線AB', desc: '座標平面に関数 y=ax² のグラフ（放物線）、グラフ上の点A・点B、直線AB（破線）をかいた図。' })
     };
   }
 
@@ -620,8 +634,8 @@
     const headL = `${head}直線 AB の式は ${Mx(dfrac(lineTex(L)))} です。`;
     const base = (o) => ({
       view: viewFor([fp(A), fp(B), fp(C)].concat((o && o.extra) || []), { symX: true, minX: 4 }),
-      curves: [curve], points: [{ name: 'A', ...fp(A), prefer: 135 }, { name: 'B', ...fp(B) }].concat((o && o.pts) || []),
-      lines: (o && o.lines) || [], segments: (o && o.segs) || [], polygons: (o && o.polys) || [],
+      curves: [curve], points: [{ name: 'A', ...fp(A), prefer: 135, tag: true }, { name: 'B', ...fp(B), tag: true }].concat((o && o.pts) || []),
+      lines: (o && o.lines) || [], segments: (o && o.segs) || [], polygons: (o && o.polys) || [], ticks: (o && o.ticks) || [],
       title: (o && o.title) || '関数 y=ax² のグラフと点A・B', desc: (o && o.desc) || '座標平面に関数 y=ax² のグラフ（放物線）と、グラフ上の点A・点Bをかいた図。'
     });
     const tri = { key: 'tri', pts: [fp(O), fp(A), fp(B)] };
@@ -635,7 +649,8 @@
         hints: [`式の ${Mx('x')} に ${Mx(String(s.u))} を代入しよう（${Mx(String(s.u))} は負の数）。`, `${Mx(`${par(fr(s.u))}^2`)} を先に計算しよう。負の数の2乗は正になります。`],
         solution: solutionBox(`${Mx(`y=${dfrac(tex(a))}\\times${par(fr(s.u))}^2=${dfrac(tex(a))}\\times${s.u * s.u}=${tex(A.y)}`)}。よって ${Mx(`\\mathrm{A}${pointTex(A)}`)}。`, ans.html),
         point: `負の数の2乗は正。${Mx('y=ax^2')}（${Mx('a>0')}）のグラフは ${Mx('x')} 軸より上にある。`,
-        diagram: { ...base(), points: [{ name: 'A', ...fp(A), prefer: 135 }, { name: 'B', ...fp(B) }] }
+        // A・B は名前だけ（A の座標が答え）。与えた x 座標は x 軸上の数と点線で示す
+        diagram: { ...base(xGuides([fp(A), fp(B)])), points: [{ name: 'A', ...fp(A), prefer: 135 }, { name: 'B', ...fp(B) }] }
       };
     }
     if (n === 6) {
@@ -646,7 +661,8 @@
         hints: [`${Mx(`y=${tex(A.y)}`)} となる ${Mx('x')} は、正と負の2つあります。`, `${Mx(`${tex(A.y)}=${dfrac(tex(a))}x^2`)} から ${Mx('x^2')} を求め、${Mx('x<0')} のほうを選ぼう。`],
         solution: solutionBox(`${Mx(`${tex(A.y)}=${dfrac(tex(a))}x^2`)} より ${Mx(`x^2=${s.u * s.u}`)}、${Mx(`x=\\pm${Math.abs(s.u)}`)}。${Mx('x<0')} なので ${Mx(`x=${s.u}`)}。`, ans.html),
         point: `${Mx('y=ax^2')} で ${Mx('y')} から ${Mx('x')} を求めると、${Mx('x')} は正と負の2つ。条件で選ぶ。`,
-        diagram: { ...base(), points: [{ name: 'A', ...fp(A), prefer: 135 }] }
+        // A は名前だけ（x 座標が答え）。与えた y 座標は y 軸上の数と点線で示す
+        diagram: { ...base({ ticks: [{ axis: 'y', v: num(A.y) }], segs: [{ key: 'ya', a: { x: 0, y: num(A.y) }, b: fp(A), cls: 'dot' }] }), points: [{ name: 'A', ...fp(A), prefer: 135 }] }
       };
     }
     if (n === 7) {

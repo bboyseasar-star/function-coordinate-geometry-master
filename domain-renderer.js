@@ -1,6 +1,8 @@
 /* 関数と座標図形：座標平面の SVG。座標（数学）→ 画面（px）の変換は makeTransform の1か所だけで行う。
  * 図は描画のためだけに使い、正答の計算には使わない（正答は questions.js の数学モデルから求める）。
- * 区別は色だけに頼らず、線の種類（実線・破線・点線）と点の名前で行う。 */
+ * 区別は色だけに頼らず、線の種類（実線・破線・点線）と点の名前で行う。
+ * 方眼と、数の書いていない目もりは描かない（数えると答えがわかるため）。
+ * 数を図に書くのは、問題文で与えた値だけ：点の座標の札（point.tag）と、軸上の数（diagram.ticks）。 */
 (function (root) {
   'use strict';
   const W = 600, H = 400, PAD = 26;
@@ -9,6 +11,8 @@
   const FS = 19;                  // 点の名前の文字の大きさ
   const LABEL_GAP = 3;            // 文字どうし・文字と点の間（px）
   const LABEL_R = [15, 21, 28, 36, 46];   // 点から文字の中心までの距離の候補（px）
+  const TICK_LEN = 4;             // 軸上の数につける小さな目じるしの長さ（px）
+  const TICK_GAP = 16;            // 軸から数の文字の中心までの距離（px）
 
   /* ---------- 座標変換（ここだけ） ---------- */
   function makeTransform(view) {
@@ -70,7 +74,19 @@
     pts.sort((a, b) => a.x - b.x);
     return [pts[0], pts[pts.length - 1]];
   }
-  function gridStep(s) { for (const k of [1, 2, 5, 10]) if (k * s >= 13) return k; return 10; }
+  // 札・軸の数の文字（負の数は − 、分数は a/b）
+  function numText(v) {
+    if (typeof v === 'string') return v.replace(/^-/, '−');
+    if (Number.isInteger(v)) return v < 0 ? '−' + (-v) : String(v);
+    for (let d = 2; d <= 12; d++) { const n = Math.round(v * d); if (Math.abs(n / d - v) < 1e-9) return (n < 0 ? '−' + (-n) : String(n)) + '/' + d; }
+    return String(Math.round(v * 100) / 100).replace(/^-/, '−');
+  }
+  // 点の札：tag が true なら「A(2, 6)」、文字列ならそのまま
+  function pointText(p) {
+    if (p.tag === true) return `${p.name}(${numText(p.tx != null ? p.tx : p.x)}, ${numText(p.ty != null ? p.ty : p.y)})`;
+    if (typeof p.tag === 'string') return p.tag;
+    return p.name;
+  }
 
   // 描画用の配置をすべて計算する（検査でも使う）。hl は強調・補助を出す key の集合
   function layout(diagram, hl) {
@@ -78,11 +94,7 @@
     const show = it => !it.aux || H_.has(it.aux);
     const view = diagram.view, T = makeTransform(view);
     const strokes = [];            // 文字を避ける線（px の線分）
-    const shapes = { grid: [], axes: [], polys: [], circles: [], curves: [], lines: [], segs: [], dots: [], labels: [] };
-    // 方眼（うすく）
-    const gx = gridStep(T.sx), gy = gridStep(T.sy);
-    for (let x = Math.ceil(view.x0 / gx) * gx; x <= view.x1 + 1e-9; x += gx) if (x !== 0) shapes.grid.push([T.toPx(x, view.y0), T.toPx(x, view.y1)]);
-    for (let y = Math.ceil(view.y0 / gy) * gy; y <= view.y1 + 1e-9; y += gy) if (y !== 0) shapes.grid.push([T.toPx(view.x0, y), T.toPx(view.x1, y)]);
+    const shapes = { axes: [], ticks: [], polys: [], circles: [], curves: [], lines: [], segs: [], dots: [], labels: [] };
     // 軸
     const xa = [T.toPx(view.x0, 0), T.toPx(view.x1, 0)], ya = [T.toPx(0, view.y0), T.toPx(0, view.y1)];
     shapes.axes.push(xa, ya); strokes.push(xa, ya);
@@ -147,13 +159,34 @@
       placed.push(L);
       return L;
     }
-    // 軸の名前を先に置く（x は右端の下、y は上端の右、O は原点の左下）
+    // 軸上の数（問題文で与えた値だけ）。軸の名前より先に置く。x 軸は下（だめなら上）、y 軸は左（だめなら右）に、軸に沿えて置く
+    for (const tk of diagram.ticks || []) if (show(tk)) {
+      const isX = tk.axis === 'x', at = isX ? T.toPx(tk.v, 0) : T.toPx(0, tk.v);
+      const text = tk.text != null ? String(tk.text) : numText(tk.v), sz = textSize(text);
+      shapes.ticks.push(isX ? [{ X: at.X, Y: at.Y - TICK_LEN }, { X: at.X, Y: at.Y + TICK_LEN }] : [{ X: at.X - TICK_LEN, Y: at.Y }, { X: at.X + TICK_LEN, Y: at.Y }]);
+      const cands = isX ? [[at.X, at.Y + TICK_GAP], [at.X, at.Y - TICK_GAP]] : [[at.X - TICK_GAP - sz.w / 2 + 6, at.Y], [at.X + TICK_GAP + sz.w / 2 - 6, at.Y]];
+      // 真上・真下（左・右）がふさがっているときは、目じるしのすぐ横にずらす（点線や曲線を文字が隠さないように）
+      for (const [cx, cy] of cands.slice()) for (const d of [-1, 1]) cands.push(isX ? [cx + d * (sz.w / 2 + 4), cy, 0.5] : [cx, cy + d * (sz.h / 2 + 3), 0.5]);
+      let best = null;
+      for (const [cx, cy, pen] of cands) {
+        const R = rectOf(cx, cy, sz.w, sz.h);
+        if (!inBox(R)) continue;
+        const bad = placed.some(L => rectsOverlap(L.rect, R, LABEL_GAP)) || blocks.some(B => rectsOverlap(B, R, LABEL_GAP));
+        const hits = strokes.reduce((n, s) => n + (segRectHit(s[0], s[1], R) ? (s.w || 1) : 0), 0);
+        const score = (bad ? 100 : 0) + hits + (pen || 0);
+        if (!best || score < best.score) best = { cx, cy, R, score, bad };
+      }
+      if (!best) { const R = rectOf(cands[0][0], cands[0][1], sz.w, sz.h); best = { cx: cands[0][0], cy: cands[0][1], R, bad: true }; }
+      const L = { key: 'tk:' + tk.axis + ':' + tk.v, text, x: best.cx, y: best.cy, rect: best.R, italic: false, failed: !!best.bad };
+      placed.push(L); shapes.labels.push(L);
+    }
+    // 軸の名前を置く（x は右端の下、y は上端の右、O は原点の左下）
     shapes.labels.push(place('ax:x', 'x', { X: xa[1].X - 8, Y: xa[1].Y }, -60, true));
     shapes.labels.push(place('ax:y', 'y', { X: ya[1].X, Y: ya[1].Y + 6 }, 0, true));
     shapes.labels.push(place('ax:O', 'O', O, -135, false));
     for (const p of pts) {
       shapes.dots.push({ name: p.name, px: p.px, open: !!p.open });
-      shapes.labels.push(place('pt:' + p.name, p.name, p.px, p.prefer == null ? 45 : p.prefer, false));
+      shapes.labels.push(place('pt:' + p.name, pointText(p), p.px, p.prefer == null ? 45 : p.prefer, false));
     }
     return { T, shapes, strokes, labels: placed, pts };
   }
@@ -165,9 +198,9 @@
     const { shapes } = layout(diagram, hl);
     const o = [];
     o.push(`<defs><pattern id="${id}-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" class="hatch"/></pattern><marker id="${id}-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="arrowhead"/></marker></defs>`);
-    for (const g of shapes.grid) o.push(`<line class="grid" x1="${f1(g[0].X)}" y1="${f1(g[0].Y)}" x2="${f1(g[1].X)}" y2="${f1(g[1].Y)}"/>`);
     for (const pg of shapes.polys) o.push(`<polygon class="area${pg.hl ? ' hl' : ''}" data-k="${escXml(pg.key)}" points="${poly(pg.pts)}" fill="url(#${id}-hatch)"/>`);
     for (const a of shapes.axes) o.push(`<line class="axis" x1="${f1(a[0].X)}" y1="${f1(a[0].Y)}" x2="${f1(a[1].X)}" y2="${f1(a[1].Y)}" marker-end="url(#${id}-arrow)"/>`);
+    for (const t of shapes.ticks) o.push(`<line class="tick" x1="${f1(t[0].X)}" y1="${f1(t[0].Y)}" x2="${f1(t[1].X)}" y2="${f1(t[1].Y)}"/>`);
     for (const c of shapes.circles) o.push(`<circle class="circ ${c.cls}" data-k="${escXml(c.key)}" cx="${f1(c.C.X)}" cy="${f1(c.C.Y)}" r="${f1(c.r)}"/>`);
     for (const cv of shapes.curves) for (const pl of cv.polys) o.push(`<polyline class="curve" data-k="${escXml(cv.key)}" points="${poly(pl)}"/>`);
     for (const L of shapes.lines) o.push(`<line class="ln ${L.cls}${L.hl ? ' hl' : ''}" data-k="${escXml(L.key)}" x1="${f1(L.a.X)}" y1="${f1(L.a.Y)}" x2="${f1(L.b.X)}" y2="${f1(L.b.Y)}"/>`);
@@ -180,5 +213,5 @@
     return `<svg class="fig" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="${id}-t ${id}-d"><title id="${id}-t">${escXml(diagram.title)}</title><desc id="${id}-d">${escXml(diagram.desc)}</desc>${o.join('')}</svg>`;
   }
 
-  root.FcoordRenderer = { W, H, PAD, DOT_R, LABEL_GAP, makeTransform, layout, toSvg, rectsOverlap, segRectHit };
+  root.FcoordRenderer = { W, H, PAD, DOT_R, LABEL_GAP, makeTransform, layout, toSvg, rectsOverlap, segRectHit, numText };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -97,7 +97,7 @@ math-field::part(menu-toggle){display:none}
 .prompt,.support-scroll,.feedback{text-wrap:pretty}
 
 /* 図（SVG・座標平面）。区別は線の種類（実線・破線・点線）と点の名前で行い、色だけに頼らない */
-.fig .grid{stroke:#e6e8f2;stroke-width:1}
+.fig .tick{stroke:#374151;stroke-width:1.6}
 .fig .axis{stroke:#374151;stroke-width:1.6}
 .fig .arrowhead{fill:#374151}
 .fig .curve{stroke:#1f2937;stroke-width:2.6;fill:none;stroke-linejoin:round}
